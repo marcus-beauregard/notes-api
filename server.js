@@ -59,6 +59,28 @@ app.delete('/notes/:id', (req, res) => {
   res.status(204).end();
 });
 
+
+// Return JSON for unknown routes.
+app.use((req, res) => {
+  res.status(404).json({ error: 'not found' });
+});
+
+// Handle JSON parsing errors.
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'invalid JSON' });
+  }
+
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'request entity too large' });
+  }
+
+  res.status(err.status || 500).json({
+    error: 'internal server error'
+  });
+});
+
+
 if (require.main === module) {
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log('notes-api listening on ' + port));

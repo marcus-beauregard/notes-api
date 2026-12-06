@@ -56,6 +56,44 @@ test('DELETE of a non-numeric id returns 404, not a driver error', async () => {
   assert.deepStrictEqual(await bad.json(), { error: 'not found' });
 });
 
+test('POST with malformed JSON returns 400 JSON', async () => {
+  const response = await fetch(`${base}/notes`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{',
+  });
+
+  assert.strictEqual(response.status, 400);
+  assert.match(response.headers.get('content-type'), /application\/json/);
+  assert.deepStrictEqual(await response.json(), { error: 'invalid JSON' });
+});
+
+test('Unknown route returns 404 JSON', async () => {
+  const response = await fetch(`${base}/nope`);
+
+  assert.strictEqual(response.status, 404);
+  assert.match(response.headers.get('content-type'), /application\/json/);
+  assert.deepStrictEqual(await response.json(), { error: 'not found' });
+});
+
+test('POST with oversized JSON returns 413 JSON', async () => {
+  const response = await fetch(`${base}/notes`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      title: 'large',
+      body: 'x'.repeat(200 * 1024),
+    }),
+  });
+
+  assert.strictEqual(response.status, 413);
+  assert.match(response.headers.get('content-type'), /application\/json/);
+  assert.deepStrictEqual(await response.json(), {
+    error: 'request entity too large',
+  });
+});
+
+
 test('POST rejects a non-string title with 400 instead of a driver 500', async () => {
   const bad = await fetch(`${base}/notes`, {
     method: 'POST',
